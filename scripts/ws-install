@@ -1,0 +1,39 @@
+#!/bin/sh
+# ws-install ID [BRANCH]: build app ID from the newest commit of BRANCH
+# (default: the repository's default branch) and put it in the launcher.
+set -eu
+. "$(dirname "$0")/ws-common"
+id=$1
+repo=$(ws_field "$id" 1)
+[ -n "$repo" ] || { echo "NO APP CALLED $id"; exit 1; }
+branch=${2:-$(cat "$WS_HOME/remote/$id.default" 2>/dev/null || echo main)}
+src=$WS_HOME/src/$id
+
+echo "FETCHING $branch FROM $repo"
+if [ ! -d "$src/.git" ]; then
+    rm -rf "$src"
+    git init -q "$src"
+    git -C "$src" remote add origin "$repo"
+fi
+git -C "$src" remote set-url origin "$repo"
+git -C "$src" fetch -q --depth 1 origin "+refs/heads/$branch:refs/remotes/origin/$branch"
+git -C "$src" checkout -q --force --detach "origin/$branch"
+git -C "$src" clean -q -fdx
+sha=$(git -C "$src" rev-parse --short=7 HEAD)
+git -C "$src" log -1 --format='%h %s' | cut -c 1-52
+
+echo "BUILDING"
+log=$WS_HOME/build-$id.log
+if ! make -C "$src" -j4 >"$log" 2>&1; then
+    tail -n 12 "$log"
+    echo "BUILD FAILED (FULL LOG: $log)"
+    exit 1
+fi
+
+echo "INSTALLING"
+stage=$(mktemp -d)
+trap 'rm -rf "$stage"' EXIT
+make -C "$src" -s install APPLAUNCH="$stage" >/dev/null
+ws_helper install "$id" "$stage"
+echo "$branch $sha $(date +%Y-%m-%d)" >"$WS_HOME/installed/$id"
+echo "DONE: $branch $sha"

@@ -1,0 +1,6 @@
+[Desktop Entry]
+Name=Workshop
+Exec=/usr/share/APPLaunch/bin/workshop
+Terminal=false
+Icon=share/images/workshop_100.png
+Type=Application

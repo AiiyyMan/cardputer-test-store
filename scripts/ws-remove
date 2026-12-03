@@ -1,0 +1,7 @@
+#!/bin/sh
+# ws-remove ID: take app ID out of the launcher.
+set -eu
+. "$(dirname "$0")/ws-common"
+ws_helper remove "$1"
+rm -f "$WS_HOME/installed/$1"
+echo "DONE"

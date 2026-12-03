@@ -1,0 +1,28 @@
+# Shared settings for the Workshop scripts. Sourced, not run.
+WS_HOME=${WORKSHOP_HOME:-$HOME/.workshop}
+WS_REPO=${WORKSHOP_REPO:-https://github.com/AiiyyMan/cardputer-test-store}
+WS_STORE_API=${WORKSHOP_STORE_API:-https://api.github.com/repos/CardputerZero/packages/contents/pool/main}
+WS_HELPER=/usr/local/sbin/workshop-helper
+
+mkdir -p "$WS_HOME/src" "$WS_HOME/remote" "$WS_HOME/store" "$WS_HOME/installed"
+
+# Field $2 of the catalog line for app $1 (1 = repo, 2 = store package,
+# 3 = name).
+ws_field() {
+    awk -v id="$1" -v f="$2" '$1 == id {
+        if (f < 3) { print $(f + 1); exit }
+        n = $4; for (i = 5; i <= NF; i++) n = n " " $i; print n; exit }' \
+        "$WS_HOME/apps.txt"
+}
+
+# The root helper: through sudo on the device, or straight from this folder
+# against a pretend launcher folder ($WORKSHOP_ROOT) when testing.
+ws_helper() {
+    if [ -n "${WORKSHOP_ROOT:-}" ]; then
+        "$(dirname "$0")/workshop-helper" "$@"
+    elif [ "$(id -u)" = 0 ]; then
+        "$WS_HELPER" "$@"
+    else
+        sudo -n "$WS_HELPER" "$@"
+    fi
+}

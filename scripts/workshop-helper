@@ -1,0 +1,85 @@
+#!/bin/sh
+# The only part of the Workshop that runs as root, through a sudo rule that
+# `sudo make setup` writes. It copies an app's files into the launcher folder
+# and takes them out again, and nothing else:
+#   workshop-helper install ID STAGE   STAGE is a folder laid out like the
+#                                      launcher folder; only bin/, lib/ID/,
+#                                      applications/*.desktop and
+#                                      share/images/*.png may be in it
+#   workshop-helper remove ID
+# It keeps a list of each app's files, and will not overwrite a file that
+# another app or a Debian package (such as one from the official store) owns.
+set -eu
+PATH=/usr/sbin:/usr/bin:/sbin:/bin
+ROOT=/usr/share/APPLaunch
+DB=/var/lib/workshop
+if [ -n "${WORKSHOP_ROOT:-}" ] && [ -z "${SUDO_USER:-}" ]; then
+    # testing, against a pretend launcher folder (never through sudo)
+    ROOT=$WORKSHOP_ROOT
+    DB=$ROOT/.workshop-db
+elif [ "$(id -u)" != 0 ]; then
+    echo "WORKSHOP-HELPER: must run as root" >&2
+    exit 1
+fi
+die() { echo "WORKSHOP-HELPER: $*" >&2; exit 1; }
+
+[ $# -ge 2 ] || die "usage: install ID STAGE | remove ID"
+cmd=$1 id=$2
+case $id in '' | *[!a-z0-9-]*) die "bad app id" ;; esac
+mkdir -p "$DB"
+list=$DB/$id.files
+
+owner_of() { # which other app's list names this file, if any
+    for f in "$DB"/*.files; do
+        [ -f "$f" ] && [ "$f" != "$list" ] && grep -qxF "$1" "$f" && {
+            basename "$f" .files; return; }
+    done
+    return 0
+}
+
+case $cmd in
+install)
+    [ $# -eq 3 ] && [ -d "$3" ] || die "no stage folder"
+    stage=$3
+    [ -z "$(find "$stage" -type l)" ] || die "links are not allowed"
+    new=$(mktemp)
+    trap 'rm -f "$new"' EXIT
+    (cd "$stage" && find . -type f | sed 's#^\./##' | sort) >"$new"
+    [ -s "$new" ] || die "nothing to install"
+    while read -r rel; do
+        dir=${rel%/*} name=${rel##*/}
+        case "$dir:$name" in
+        bin:* | applications:*.desktop | share/images:*.png | "lib/$id":*) ;;
+        *) die "not allowed in the launcher folder: $rel" ;;
+        esac
+        case $name in .* | *[!A-Za-z0-9._-]*) die "bad file name: $rel" ;; esac
+        o=$(owner_of "$rel")
+        [ -z "$o" ] || die "$rel belongs to $o"
+        if [ -e "$ROOT/$rel" ] && ! { [ -f "$list" ] && grep -qxF "$rel" "$list"; } &&
+           command -v dpkg >/dev/null && dpkg -S "$ROOT/$rel" >/dev/null 2>&1; then
+            die "$rel came from a package (the official store?): remove that first"
+        fi
+    done <"$new"
+    while read -r rel; do
+        mode=644
+        case $rel in bin/* | lib/*) [ -x "$stage/$rel" ] && mode=755 ;; esac
+        mkdir -p "$(dirname "$ROOT/$rel")"
+        # copy then rename, so a running program is replaced, not overwritten
+        install -m $mode "$stage/$rel" "$ROOT/$rel.workshop-new"
+        mv -f "$ROOT/$rel.workshop-new" "$ROOT/$rel"
+    done <"$new"
+    if [ -f "$list" ]; then # files the new version no longer has
+        sort "$list" | comm -23 - "$new" | while read -r rel; do
+            rm -f "$ROOT/$rel"
+        done
+    fi
+    cp "$new" "$list"
+    ;;
+remove)
+    [ -f "$list" ] || die "$id is not installed by the Workshop"
+    while read -r rel; do rm -f "$ROOT/$rel"; done <"$list"
+    rmdir "$ROOT/lib/$id" 2>/dev/null || true
+    rm -f "$list"
+    ;;
+*) die "unknown command $cmd" ;;
+esac

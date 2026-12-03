@@ -1,0 +1,7 @@
+# The apps the Workshop offers. One app a line:
+#   id   git repository   official store package (- if none)   name
+# Each repository needs a Makefile whose default target builds the app and
+# whose `install` target copies it into $(APPLAUNCH), as these do.
+workshop      https://github.com/AiiyyMan/cardputer-test-store    -          Workshop
+skyshriek     https://github.com/AiiyyMan/bgs-skyshriek   skyshriek  Sky Shriek
+dungeoncoder  https://github.com/AiiyyMan/CardPoP         -          Dungeon Coder

@@ -1,0 +1,64 @@
+#!/bin/sh
+# Fetch the app list, then for each app: its branches and their newest
+# commits, the version its app-builder.json gives, and the version in the
+# official CardputerZero store. Prints a table and saves what it found under
+# $WS_HOME for the Workshop screen.
+set -u
+. "$(dirname "$0")/ws-common"
+
+echo "APP LIST FROM $WS_REPO"
+tmp=$(mktemp)
+if git ls-remote -q "$WS_REPO" >/dev/null 2>&1 &&
+   curl -fsS -m 20 -o "$tmp" "$(echo "$WS_REPO" |
+       sed 's#^https://github.com/#https://raw.githubusercontent.com/#')/main/apps.txt"; then
+    mv "$tmp" "$WS_HOME/apps.txt"
+else
+    rm -f "$tmp"
+    echo "COULD NOT FETCH THE APP LIST"
+    [ -f "$WS_HOME/apps.txt" ] || exit 1
+    echo "USING THE ONE FROM LAST TIME"
+fi
+
+printf '%-14s %-10s %-9s %-9s %s\n' APP BRANCH COMMIT VERSION STORE
+grep -v '^[[:space:]]*\(#\|$\)' "$WS_HOME/apps.txt" |
+while read -r id repo pkg name; do
+    r="$WS_HOME/remote/$id"
+    # branches, newest commit of each, and which one is the default
+    if git ls-remote --symref "$repo" HEAD 'refs/heads/*' >"$r.raw" 2>/dev/null; then
+        awk '$1 == "ref:" { sub("refs/heads/", "", $2); print $2; exit }' \
+            "$r.raw" >"$r.default"
+        awk '$1 != "ref:" && $2 ~ /^refs\/heads\// { sub("refs/heads/", "", $2); print $2, $1 }' \
+            "$r.raw" >"$r.branches"
+        rm -f "$r.raw"
+    else
+        echo "$id: COULD NOT REACH $repo"
+    fi
+    def=$(cat "$r.default" 2>/dev/null || echo main)
+    sha=$(awk -v b="$def" '$1 == b { print substr($2, 1, 7) }' "$r.branches" 2>/dev/null)
+
+    # the version the app says it is (from app-builder.json, if it has one)
+    raw=$(echo "$repo" | sed 's#^https://github.com/#https://raw.githubusercontent.com/#')
+    ver=$(curl -fsS -m 15 "$raw/$def/app-builder.json" 2>/dev/null |
+          sed -n 's/^[[:space:]]*"version"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' |
+          head -n 1)
+    echo "${ver:--}" >"$r.version"
+
+    # the version in the official store: "-" not there, "?" could not tell
+    store=-
+    if [ "$pkg" != - ]; then
+        list=$(curl -sS -m 15 -w '\n%{http_code}' "$WS_STORE_API/$pkg" 2>/dev/null)
+        code=$(echo "$list" | tail -n 1)
+        case $code in
+        200)
+            store=$(echo "$list" |
+                sed -n "s/.*\"name\"[[:space:]]*:[[:space:]]*\"${pkg}_\(.*\)_[a-z0-9]*\.deb\.release\.json\".*/\1/p" |
+                sort -V | tail -n 1)
+            [ -n "$store" ] || store=- ;;
+        404) store=- ;;
+        *) store='?' ;;
+        esac
+    fi
+    echo "$store" >"$WS_HOME/store/$id"
+    printf '%-14s %-10s %-9s %-9s %s\n' "$id" "$def" "${sha:--}" "${ver:--}" "$store"
+done
+echo "DONE"
