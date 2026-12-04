@@ -149,7 +149,9 @@ repository is renamed, change its line here too.
 ### 8. Check it arrived
 
 The catalogue workflow runs on every push here and every 30 minutes, and
-takes each app's newest release. In its log, the "Build registry.json" step
+takes each app's newest release. To rebuild at once, for example after
+making an app's repository public, run it by hand: Actions, Catalogue, Run
+workflow. In its log, the "Build registry.json" step
 lists every app it published and a `problems` line. An app with a problem is
 left out and the reason listed (also under `problems` in `registry.json`).
 The usual reasons are a version or package name that doesn't match
