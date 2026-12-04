@@ -1,0 +1,7 @@
+# The Test Store's catalogue: one GitHub repository per line.
+#
+# Each repository needs an app-builder.json with a "store" section (the same
+# file the official store uses) and publishes its .deb as a GitHub release.
+# The newest release of each is listed. Remove a line to take an app out.
+AiiyyMan/cardputer-test-store-app
+AiiyyMan/bgs-skyshriek

@@ -1,0 +1,56 @@
+# Rebuilds the Test Store's catalogue (registry.json) from each app's newest
+# GitHub release and publishes it, with its web page, on GitHub Pages:
+#   https://aiiyyman.github.io/cardputer-test-store/registry.json
+#   https://aiiyyman.github.io/cardputer-test-store/#/apps/SHRK
+#
+# Runs on every push, every 30 minutes (so a new app release shows up
+# without touching this repository), and by hand from the Actions tab.
+
+name: Catalogue
+
+on:
+  push:
+    branches: [main]
+  schedule:
+    - cron: '17,47 * * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: catalogue
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    steps:
+    - uses: actions/checkout@v4
+      with:
+        persist-credentials: false
+    - name: Build registry.json
+      env:
+        GITHUB_TOKEN: ${{ github.token }}
+      run: |
+        set -eu
+        mkdir -p public
+        cp site/* public/
+        python3 scripts/make-registry.py catalogue/apps.txt public
+        python3 -c 'import json; d=json.load(open("public/registry.json")); print(json.dumps([[a["title"], a["version"], a["share_code"]] for a in d["apps"]])); print("problems:", d["problems"])'
+    - uses: actions/upload-pages-artifact@v3
+      with:
+        path: public
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-24.04
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+    - id: deployment
+      uses: actions/deploy-pages@v4
