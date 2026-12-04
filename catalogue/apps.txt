@@ -5,3 +5,4 @@
 # The newest release of each is listed. Remove a line to take an app out.
 AiiyyMan/cardputer-test-store-app
 AiiyyMan/BGS-SkyShriek
+AiiyyMan/BGS-DungeonCoder

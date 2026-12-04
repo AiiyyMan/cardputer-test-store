@@ -114,7 +114,8 @@ The same file the official store uses. Every field below is read:
 - `screenshots`: PNGs of the real screen, 320×170, in the order to show.
   Optional but expected.
 - `share_code`: four upper-case letters or digits, unique in the catalogue.
-  Taken: `SHRK` (Sky Shriek), `TEST` (Test Store).
+  Taken: `SHRK` (Sky Shriek), `TEST` (Test Store),
+  `DNGC` (Dungeon Coder).
 - `permissions`: set to `true` whatever the app uses; the store shows them
   before installing.
 
