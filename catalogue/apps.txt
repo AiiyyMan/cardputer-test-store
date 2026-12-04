@@ -6,3 +6,4 @@
 AiiyyMan/cardputer-test-store-app
 AiiyyMan/BGS-SkyShriek
 AiiyyMan/BGS-DungeonCoder
+AiiyyMan/BGS-Star-Explorer

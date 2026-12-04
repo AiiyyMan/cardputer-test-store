@@ -115,7 +115,7 @@ The same file the official store uses. Every field below is read:
   Optional but expected.
 - `share_code`: four upper-case letters or digits, unique in the catalogue.
   Taken: `SHRK` (Sky Shriek), `TEST` (Test Store),
-  `DNGC` (Dungeon Coder).
+  `DNGC` (Dungeon Coder), `STAR` (Star Explorer).
 - `permissions`: set to `true` whatever the app uses; the store shows them
   before installing.
 
