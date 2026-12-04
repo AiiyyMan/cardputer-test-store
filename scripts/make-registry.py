@@ -75,7 +75,9 @@ def entry(repo, work):
     shots = [files + s for s in store.get("screenshots", [])]
     published = release.get("published_at") or release["created_at"]
     return {
-        "uuid": str(uuid.uuid5(uuid.NAMESPACE_URL, f"https://github.com/{repo}")),
+        # From the package name, which never changes, so renaming or moving
+        # the repository keeps the app's ID.
+        "uuid": str(uuid.uuid5(uuid.NAMESPACE_URL, f"deb:{package}")),
         "share_code": store["share_code"].upper(),
         "title": builder["app_name"],
         "summary": store["summary"],

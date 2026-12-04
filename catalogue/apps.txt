@@ -4,4 +4,4 @@
 # file the official store uses) and publishes its .deb as a GitHub release.
 # The newest release of each is listed. Remove a line to take an app out.
 AiiyyMan/cardputer-test-store-app
-AiiyyMan/bgs-skyshriek
+AiiyyMan/BGS-SkyShriek
