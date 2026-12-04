@@ -4,4 +4,4 @@
 # whose `install` target copies it into $(APPLAUNCH), as these do.
 workshop      https://github.com/AiiyyMan/cardputer-test-store    -          Workshop
 skyshriek     https://github.com/AiiyyMan/bgs-skyshriek   skyshriek  Sky Shriek
-dungeoncoder  https://github.com/AiiyyMan/CardPoP         -          Dungeon Coder
+dungeoncoder  https://github.com/AiiyyMan/BGS-DungeonCoder -          Dungeon Coder
